@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeutschCoach 🇦🇹</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#F5F5F7;color:#1a1a1a;padding-bottom:80px}
+  .app{max-width:600px;margin:0 auto}
+  .header{background:linear-gradient(135deg,#534AB7,#1D9E75);padding:1rem 1.25rem;border-radius:0 0 20px 20px;color:#fff;display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+  .header h1{font-size:18px;margin:0;font-weight:500}
+  .header p{font-size:11px;margin:2px 0 0;opacity:0.8}
+  .streak{background:rgba(255,255,255,0.2);border-radius:20px;padding:4px 12px;font-size:13px}
+  .tab-content{padding:0 1rem}
+  .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:600px;background:#fff;border-top:0.5px solid #ddd;display:flex;z-index:50}
+  .nav-btn{flex:1;padding:0.6rem 0;border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .nav-btn span:first-child{font-size:18px}
+  .nav-btn span:last-child{font-size:10px;color:#888}
+  .nav-btn.active span:last-child{color:#534AB7;font-weight:500}
+  input,select,textarea{font-family:inherit;padding:8px 12px;border:1px solid #ddd;border-radius:8px;outline:none;font-size:14px}
+  input:focus,textarea:focus{border-color:#534AB7}
+  button{font-family:inherit}
+  
+  /* API key */
+  .api-bar{background:#FFF;border-radius:12px;padding:0.6rem 1rem;margin-bottom:1rem;box-shadow:0 1px 4px rgba(0,0,0,0.05);display:flex;gap:8px;align-items:center}
+  .api-bar input{flex:1;font-size:12px}
+  .api-bar button{background:#534AB7;color:#fff;border:none;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px}
+  .api-status{font-size:11px}
+  .api-status.ok{color:#1D9E75}
+  .api-status.no{color:#D4537E}
+
+  /* Translate */
+  .lang-bar{background:#fff;border-radius:14px;padding:0.7rem 1rem;margin-bottom:1rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);display:flex;justify-content:space-between;align-items:center}
+  .lang-bar select{border:none;background:transparent;font-weight:500;cursor:pointer;font-size:13px}
+  .swap-btn{background:#EEEDFE;color:#534AB7;border:none;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer}
+  .mic-wrap{display:flex;flex-direction:column;align-items:center;padding:2rem 0 1.5rem}
+  .mic-circle{position:relative;width:200px;height:200px;display:flex;align-items:center;justify-content:center}
+  .mic-btn{width:170px;height:170px;border-radius:50%;border:none;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;transition:background 0.3s;background:linear-gradient(135deg,#534AB7,#1D9E75);animation:pulseGlow 2.5s infinite}
+  .mic-btn.listening{background:linear-gradient(135deg,#D4537E,#BA4570);animation:recordPulse 1.5s infinite}
+  .mic-btn.loading{background:linear-gradient(135deg,#9B9B9B,#777);animation:none}
+  .mic-btn .icon{font-size:52px}
+  .mic-ring{position:absolute;inset:0;border-radius:50%;border:2px solid #D4537E;animation:pulseRing 1.5s infinite;pointer-events:none}
+  .mic-ring.delay{animation-delay:0.5s}
+  .mic-hint{margin-top:1rem;font-size:12px;color:#666;text-align:center;max-width:280px}
+  @keyframes pulseRing{0%{transform:scale(1);opacity:1}100%{transform:scale(1.5);opacity:0}}
+  @keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(83,74,183,0.4)}50%{box-shadow:0 0 0 20px rgba(83,74,183,0)}}
+  @keyframes recordPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  
+  .result-card{background:#fff;border-radius:16px;padding:1rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);margin-bottom:0.75rem}
+  .row-label{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+  .row-label .dot{width:8px;height:8px;border-radius:50%;background:#aaa}
+  .row-label .dot.live{background:#D4537E;animation:recordPulse 1s infinite}
+  .row-label .label{font-size:11px;color:#666;font-weight:500}
+  .row-label .lang{font-size:11px;color:#aaa;margin-left:auto}
+  .source-text{font-size:16px;min-height:24px}
+  .translation-text{flex:1;font-size:18px;font-weight:500;line-height:1.5}
+  .tts-btn{background:#1D9E75;color:#fff;border:none;border-radius:50%;width:38px;height:38px;cursor:pointer;font-size:16px;flex-shrink:0;box-shadow:0 2px 6px rgba(29,158,117,0.3)}
+  .small-btn{background:#EEEDFE;color:#534AB7;border:none;border-radius:20px;padding:3px 10px;font-size:11px;cursor:pointer}
+  .small-btn.primary{background:#534AB7;color:#fff;font-weight:500}
+  .pronunciation{margin-top:8px;font-size:13px;color:#534AB7;background:#EEEDFE;border-radius:10px;padding:5px 10px;direction:rtl;text-align:right;font-family:Tahoma,sans-serif}
+  .note{margin-top:8px;font-size:12px;color:#666;background:#F5F5F7;border-radius:10px;padding:5px 10px}
+  .error-msg{color:#D4537E;font-size:12px;text-align:center;background:#FBEAF0;padding:0.5rem 0.75rem;border-radius:10px;margin-top:0.75rem}
+  
+  .speed-bar{background:#fff;border-radius:14px;padding:0.6rem 1rem;box-shadow:0 1px 4px rgba(0,0,0,0.04);display:flex;align-items:center;gap:10px;margin-bottom:0.75rem}
+  .speed-bar input[type=range]{flex:1;accent-color:#534AB7}
+  
+  .history h4{font-size:10px;font-weight:500;color:#888;margin:8px 0 6px;text-transform:uppercase;letter-spacing:0.05em}
+  .history-item{background:#F5F5F7;border-radius:10px;padding:6px 10px;font-size:11px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}
+  .history-item .src{color:#666;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .history-item .tgt{color:#1D9E75;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  
+  /* Search & List */
+  .search-bar{display:flex;gap:8px;margin-bottom:1rem}
+  .search-bar input{flex:1;border-radius:12px}
+  .search-bar button{background:#534AB7;color:#fff;border:none;border-radius:12px;padding:0 1rem;cursor:pointer;font-weight:500}
+  .search-bar button:disabled{opacity:0.5;cursor:not-allowed}
+  .quick-topics{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.5rem}
+  .quick-topics button{font-size:12px;padding:5px 12px;border-radius:20px;border:1px solid #ddd;background:#F5F5F7;cursor:pointer}
+  .word-card{border-radius:16px;padding:1rem;margin-bottom:8px}
+  .word-header{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+  .word-title{font-size:20px;font-weight:500}
+  .speak-btn{border:none;border-radius:50%;width:30px;height:30px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+  .level-badge{font-size:10px;color:#fff;border-radius:20px;padding:1px 7px}
+  .meaning-de{font-size:13px;color:#333;margin-bottom:2px}
+  .meaning-en{font-size:12px;color:#555;margin-bottom:2px}
+  .meaning-fa{font-size:12px;color:#555;direction:rtl;text-align:right;font-family:Tahoma,sans-serif;background:rgba(255,255,255,0.6);border-radius:8px;padding:3px 8px;margin-bottom:6px}
+  .example{background:rgba(255,255,255,0.7);border-radius:10px;padding:0.5rem 0.8rem;font-size:12px;color:#666;font-style:italic}
+  .add-btn-wrap{background:#F5F5F7;border-radius:12px;padding:0.85rem}
+  .add-btn-wrap .label{font-size:11px;color:#888;margin-bottom:6px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .chip{padding:4px 11px;border-radius:20px;border:2px solid transparent;background:#F5F5F7;color:#888;font-size:12px;cursor:pointer;white-space:nowrap}
+  .chip.active{background:rgba(83,74,183,0.13);color:#534AB7;border-color:#534AB7;font-weight:500}
+  .add-btn{width:100%;padding:0.65rem;background:#534AB7;color:#fff;border:none;border-radius:10px;font-weight:500;font-size:14px;cursor:pointer}
+  .saved-banner{text-align:center;padding:0.75rem;background:#E1F5EE;border-radius:12px;font-size:13px;color:#1D9E75;font-weight:500}
+  
+  .focus-hero{background:linear-gradient(135deg,#534AB7,#1D9E75);border-radius:16px;padding:1.25rem;margin-bottom:1.25rem;color:#fff;text-align:center}
+  .focus-hero .icon{font-size:28px;margin-bottom:4px}
+  .focus-hero h2{font-size:16px;margin:0;font-weight:500}
+  .focus-hero .sub{font-size:12px;opacity:0.85;margin-top:4px}
+  .focus-stats{display:flex;justify-content:center;gap:16px;margin-top:1rem}
+  .focus-stats .stat{text-align:center}
+  .focus-stats .v{font-size:22px;font-weight:500}
+  .focus-stats .l{font-size:11px;opacity:0.8}
+
+  .empty{text-align:center;padding:2rem 1rem;color:#aaa;font-size:13px}
+  .empty .icon{font-size:40px;margin-bottom:8px}
+  
+  .lernbox-item{position:relative;background:#F5F5F7;border-radius:12px;padding:0.7rem 0.9rem}
+  .lernbox-item .meta{position:absolute;top:8px;right:8px;display:flex;gap:6px;align-items:center}
+  .lernbox-item .meta .box{font-size:10px;color:#aaa}
+  .lernbox-item .meta .del{background:none;border:none;color:#ccc;cursor:pointer;font-size:14px}
+  
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:200}
+  .modal{background:#fff;border-radius:18px;padding:1.5rem;width:300px}
+  .modal h3{margin:0 0 1rem;font-size:16px;font-weight:500}
+  .color-picker{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
+  .color-dot{width:28px;height:28px;border-radius:50%;cursor:pointer;border:3px solid transparent}
+  .color-dot.sel{border-color:#333}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <h1>🇦🇹 DeutschCoach</h1>
+      <p>B2 → C1 · Wien · ADHS-freundlich</p>
+    </div>
+    <div class="streak">🔥 <span id="streak">3</span> Tage</div>
+  </div>
+
+  <div class="tab-content">
+    <div class="api-bar">
+      <span style="font-size:13px">🔑</span>
+      <input type="password" id="apiKey" placeholder="Anthropic API Key (sk-ant-...)" />
+      <button onclick="saveKey()">Speichern</button>
+      <span class="api-status" id="apiStatus"></span>
+    </div>
+
+    <div id="view"></div>
+  </div>
+
+  <div class="bottom-nav" id="nav"></div>
+</div>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────
+const MODEL = "claude-haiku-4-5-20251001";
+
+const DEFAULT_CATS = [
+  {id:"alltag",      label:"🏠 Alltag",                 color:"#1D9E75", light:"#E1F5EE"},
+  {id:"beruf",       label:"💼 Beruf",                  color:"#378ADD", light:"#E6F1FB"},
+  {id:"oesterreich", label:"🇦🇹 Österreichisch",        color:"#D85A30", light:"#FAECE7"},
+  {id:"grammatik",   label:"✏️ Grammatik",              color:"#7F77DD", light:"#EEEDFE"},
+  {id:"redemittel",  label:"💬 Redemittel",             color:"#D4537E", light:"#FBEAF0"},
+  {id:"gespraech",   label:"🗣️ Gesprächseinstieg",      color:"#BA7517", light:"#FAEEDA"},
+  {id:"zustimmung",  label:"🤝 Zustimmung/Ablehnung",   color:"#5B8A3C", light:"#EAF3E0"},
+  {id:"fragen",      label:"❓ Fragen stellen",         color:"#9B5EA2", light:"#F3EAF7"},
+  {id:"schreiben",   label:"📝 Schreiben",              color:"#2E8B8B", light:"#E0F4F4"},
+];
+const CAT_COLORS = ["#7F77DD","#1D9E75","#378ADD","#D85A30","#BA7517","#D4537E","#5B8A3C","#9B5EA2","#2E8B8B"];
+const DEFAULT_TAGS = ["formal","informal","österreichisch","Beruf","schriftlich","mündlich","Alltag","wichtig"];
+const LIST_QUICK = ["Präsentation halten","Formelle E-Mail","Verhandeln","Meeting führen","Statistiken erklären","Problem & Lösung","Smalltalk auf Österreichisch","Bewerbungsgespräch","Telefonieren","Feedback geben"];
+const SITUATION_PROMPTS = ["Meinung äußern","Zustimmen / Ablehnen","Fragen stellen","Gespräch beginnen","Im Büro sprechen","Formell schreiben","Sich entschuldigen","Vorschläge machen"];
+const LANGS = [
+  {code:"de", label:"🇩🇪 Deutsch",  speech:"de-AT", tts:"de-AT"},
+  {code:"en", label:"🇬🇧 Englisch", speech:"en-US", tts:"en-US"},
+  {code:"fa", label:"🇮🇷 Persisch", speech:"fa-IR", tts:"fa-IR"},
+];
+const LANG_NAMES = {de:"Deutsch", en:"Englisch", fa:"Persisch (Farsi)"};
+
+const SEARCH_SYS = `Du bist DeutschCoach fuer Wien. Antworte NUR mit reinem JSON-Objekt (kein Markdown):
+{"word":"W","type":"T","meaning":"M","meaning_en":"E","meaning_fa":"F","example":"Ex","example_en":"ExE","example_fa":"ExF","oesterreich":"","level":"B2","pronunciation":"P","suggested_tags":["alltag"],"suggested_cat":"alltag"}`;
+
+const SITUATION_SYS = `Du bist DeutschCoach fuer Wien. Gib 4 Redemittel fuer die Situation. Antworte NUR mit reinem JSON-Array:
+[{"word":"W","type":"Redemittel","meaning":"M","meaning_en":"E","meaning_fa":"F","example":"Ex","example_en":"ExE","example_fa":"ExF","oesterreich":"","level":"B2","pronunciation":"P","suggested_tags":["formal"],"suggested_cat":"redemittel"}]`;
+
+const LIST_SYS = `Du bist DeutschCoach fuer Wien (B2 zu C1). Erstelle 8 nuetzliche Redemittel fuer das genannte Thema. Antworte NUR mit reinem JSON-Array:
+[{"word":"W","type":"Redemittel","meaning":"M","meaning_en":"E","meaning_fa":"F","example":"Ex","example_en":"ExE","example_fa":"ExF","oesterreich":"","level":"B2","pronunciation":"P","suggested_tags":["formal"],"suggested_cat":"redemittel"}]`;
+
+const TRANSLATE_SYS = `Du bist ein praeziser Uebersetzer. Uebersetze den gegebenen Text in die Zielsprache. Antworte AUSSCHLIESSLICH mit reinem JSON-Objekt (kein Markdown, kein Erklaerungstext):
+{"translation":"Die Uebersetzung in der Zielsprache","pronunciation":"Falls Zielsprache Deutsch oder Englisch ist, dann تلفظ به فارسی, sonst leerer String","note":"kurze Anmerkung oder leerer String"}`;
+
+// ─── STATE ────────────────────────────────────────────────────
+let state = {
+  apiKey: "",
+  tab: "translate",
+  cats: [...DEFAULT_CATS],
+  cards: [],
+  streak: 3,
+  // search
+  sQ:"", sMode:"word", sRes:null, sLoading:false, sSelCat:null, sSelTags:[], sSaved:[],
+  // list
+  lQ:"", lRes:null, lLoading:false, lSaved:[], lCat:"redemittel",
+  // translate
+  tFrom:"de", tTo:"en", tSrc:"", tRes:null, tLoading:false, tListening:false, tMicError:"", tSpeed:1.0, tHistory:[], tVoice:null,
+  tRec:null,
+  // box
+  filterCat:"all", filterTag:"all",
+  // modal
+  newCatModal:false, newCatName:"", newCatColor:CAT_COLORS[0],
+};
+
+// ─── PERSISTENCE ──────────────────────────────────────────────
+function load() {
+  try {
+    const k = localStorage.getItem("dch_api"); if (k) state.apiKey = k;
+    const c = localStorage.getItem("dch_cards"); if (c) state.cards = JSON.parse(c);
+    const ca = localStorage.getItem("dch_cats"); if (ca) state.cats = JSON.parse(ca);
+    const s = localStorage.getItem("dch_streak"); if (s) state.streak = JSON.parse(s);
+  } catch {}
+}
+function saveCards() { localStorage.setItem("dch_cards", JSON.stringify(state.cards)); }
+function saveCats()  { localStorage.setItem("dch_cats",  JSON.stringify(state.cats));  }
+
+function saveKey() {
+  const v = document.getElementById("apiKey").value.trim();
+  if (!v) return;
+  state.apiKey = v;
+  localStorage.setItem("dch_api", v);
+  render();
+}
+
+// ─── API ──────────────────────────────────────────────────────
+async function callAPI(system, userMsg) {
+  if (!state.apiKey) throw new Error("Kein API Key. Bitte oben eingeben.");
+  let res;
+  try {
+    res = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "x-api-key": state.apiKey,
+        "anthropic-version":"2023-06-01",
+        "anthropic-dangerous-direct-browser-access":"true"
+      },
+      body: JSON.stringify({ model:MODEL, max_tokens:2000, system, messages:[{role:"user",content:userMsg}] })
+    });
+  } catch(netErr) {
+    throw new Error("Netzwerk/CORS-Fehler: " + netErr.message + ". Möglicherweise blockiert dein Browser den Zugriff.");
+  }
+  if (!res.ok) {
+    let errText = "";
+    try { errText = await res.text(); } catch {}
+    console.error("API Fehler:", res.status, errText);
+    if (res.status === 401) throw new Error("API Key ungültig (401). Bitte prüfen.");
+    if (res.status === 403) throw new Error("Zugriff verweigert (403). API Key oder Berechtigungen prüfen.");
+    if (res.status === 429) throw new Error("Zu viele Anfragen (429). Bitte warten.");
+    if (res.status === 400) throw new Error("Anfrage ungültig (400): " + errText.slice(0,150));
+    throw new Error("API " + res.status + ": " + errText.slice(0,150));
+  }
+  const data = await res.json();
+  const text = data.content?.find(b => b.type==="text")?.text || "";
+  if (!text) throw new Error("Leere Antwort von KI");
+  try {
+    return parseJson(text);
+  } catch(parseErr) {
+    console.error("Parse Fehler. Rohtext:", text);
+    throw new Error("JSON-Parse-Fehler. KI-Antwort: " + text.slice(0,100));
+  }
+}
+
+function parseJson(text) {
+  let t = text.replace(/```json/gi,"").replace(/```/g,"").trim();
+  // Try array first if [ comes before {
+  const ai = t.indexOf("["), oi = t.indexOf("{");
+  if (ai !== -1 && (oi === -1 || ai < oi)) {
+    const end = t.lastIndexOf("]");
+    if (end !== -1) {
+      try { const a = JSON.parse(t.slice(ai,end+1)); if (Array.isArray(a)) return a; } catch {}
+    }
+  }
+  const s = t.indexOf("{"), e = t.lastIndexOf("}");
+  if (s === -1 || e === -1) throw new Error("Kein JSON in der Antwort");
+  return JSON.parse(t.slice(s,e+1));
+}
+
+async function callListAPI(system, userMsg) {
+  if (!state.apiKey) throw new Error("Kein API Key.");
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "x-api-key": state.apiKey,
+      "anthropic-version":"2023-06-01",
+      "anthropic-dangerous-direct-browser-access":"true"
+    },
+    body: JSON.stringify({ model:MODEL, max_tokens:4000, system, messages:[{role:"user",content:userMsg}] })
+  });
+  if (!res.ok) throw new Error("API " + res.status);
+  const data = await res.json();
+  const text = data.content?.find(b => b.type==="text")?.text || "";
+  // robust array parser
+  let t = text.replace(/```json/gi,"").replace(/```/g,"").trim();
+  const start = t.indexOf("["); if (start === -1) throw new Error("No array");
+  t = t.slice(start);
+  const end = t.lastIndexOf("]");
+  if (end !== -1) {
+    try { const a = JSON.parse(t.slice(0,end+1)); if (Array.isArray(a)) return a; } catch {}
+  }
+  // fallback: extract objects
+  const objs = []; let depth = 0, oStart = -1;
+  for (let i=0;i<t.length;i++) {
+    if (t[i]==="{") { if (depth===0) oStart = i; depth++; }
+    else if (t[i]==="}") { depth--; if (depth===0 && oStart!==-1) { try { objs.push(JSON.parse(t.slice(oStart,i+1))); } catch {} oStart=-1; } }
+  }
+  if (objs.length) return objs;
+  throw new Error("No JSON");
+}
+
+// ─── SPEECH ───────────────────────────────────────────────────
+function speakLang(text, langCode, rate) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const lang = LANGS.find(l => l.code === langCode);
+  u.lang = lang ? lang.tts : "de-AT";
+  // Normale Geschwindigkeit als Standard - 0.9 war zu langsam
+  u.rate = rate ? Math.max(0.7, parseFloat(rate)) : 1.0;
+  u.pitch = 1.0;
+  u.volume = 1.0;
+  const vs = window.speechSynthesis.getVoices();
+  // Bessere Stimmenauswahl: bevorzuge native, dann lokale, dann irgendeine
+  let v = vs.find(x => x.lang === u.lang && x.localService);
+  if (!v) v = vs.find(x => x.lang === u.lang);
+  if (!v) v = vs.find(x => x.lang.startsWith(langCode) && x.localService);
+  if (!v) v = vs.find(x => x.lang.startsWith(langCode));
+  if (v) u.voice = v;
+  window.speechSynthesis.speak(u);
+}
+
+function speakDE(word) { speakLang(word, "de", 0.82); }
+
+// ─── HELPERS ──────────────────────────────────────────────────
+const uid = () => Math.random().toString(36).slice(2,9);
+const getCat = id => state.cats.find(c => c.id === id);
+const dueCount = () => state.cards.filter(c => c.nextReview <= Date.now()+60000).length;
+
+function addCard(item, catId, tags) {
+  state.cards.push({ id:uid(), ...item, catId:catId||"alltag", tags:tags||[], addedAt:Date.now(), nextReview:Date.now(), box:1 });
+  saveCards();
+}
+
+// ─── RENDER ───────────────────────────────────────────────────
+function render() {
+  // header streak
+  document.getElementById("streak").textContent = state.streak;
+  // api key field + status
+  const keyInput = document.getElementById("apiKey");
+  const status = document.getElementById("apiStatus");
+  if (state.apiKey) {
+    keyInput.value = state.apiKey.slice(0,12) + "...";
+    keyInput.disabled = true;
+    status.className = "api-status ok";
+    status.textContent = "✓ Aktiv";
+  } else {
+    keyInput.disabled = false;
+    status.className = "api-status no";
+    status.textContent = "Nicht gesetzt";
+  }
+  
+  // tabs
+  const tabs = [
+    {id:"focus",     icon:"🎯", label:"Focus"},
+    {id:"search",    icon:"🔍", label:"Suchen"},
+    {id:"list",      icon:"📋", label:"Listen"},
+    {id:"translate", icon:"🎙️", label:"Übersetzen"},
+    {id:"box",       icon:"🗃️", label:"Lernbox"},
+    {id:"progress",  icon:"📊", label:"Stats"},
+  ];
+  document.getElementById("nav").innerHTML = tabs.map(t => `
+    <button class="nav-btn ${state.tab===t.id?"active":""}" onclick="switchTab('${t.id}')">
+      <span>${t.icon}</span><span>${t.label}</span>
+    </button>
+  `).join("");
+  
+  // view
+  const v = document.getElementById("view");
+  if (state.tab==="focus") v.innerHTML = renderFocus();
+  else if (state.tab==="search") v.innerHTML = renderSearch();
+  else if (state.tab==="list") v.innerHTML = renderList();
+  else if (state.tab==="translate") v.innerHTML = renderTranslate();
+  else if (state.tab==="box") v.innerHTML = renderBox();
+  else if (state.tab==="progress") v.innerHTML = renderProgress();
+  else if (state.tab==="review") v.innerHTML = renderReview();
+  
+  // restore focus on text inputs if any
+  setTimeout(() => {
+    const focusEl = document.querySelector("[data-autofocus]");
+    if (focusEl) focusEl.focus();
+  }, 0);
+}
+
+function switchTab(id) {
+  // Stop any ongoing recording
+  if (state.tRec) { try { state.tRec.stop(); } catch{} state.tRec = null; }
+  state.tListening = false;
+  window.speechSynthesis?.cancel();
+  state.tab = id;
+  render();
+}
+
+// ─── TRANSLATE ────────────────────────────────────────────────
+function renderTranslate() {
+  const fromLang = LANGS.find(l => l.code===state.tFrom);
+  const toLang = LANGS.find(l => l.code===state.tTo);
+  
+  let html = `
+    <div class="lang-bar">
+      <div style="display:flex;align-items:center;gap:8px;font-size:13px">
+        <select onchange="setLang('from',this.value)">
+          ${LANGS.map(l => `<option value="${l.code}" ${l.code===state.tFrom?"selected":""} ${l.code===state.tTo?"disabled":""}>${l.label}</option>`).join("")}
+        </select>
+        <span style="color:#999">→</span>
+        <select onchange="setLang('to',this.value)">
+          ${LANGS.map(l => `<option value="${l.code}" ${l.code===state.tTo?"selected":""} ${l.code===state.tFrom?"disabled":""}>${l.label}</option>`).join("")}
+        </select>
+      </div>
+      <button class="swap-btn" onclick="swapLang()">⇄ Tauschen</button>
+    </div>
+    
+    <div class="mic-wrap">
+      <div class="mic-circle">
+        ${state.tListening ? '<div class="mic-ring"></div><div class="mic-ring delay"></div>' : ''}
+        <button class="mic-btn ${state.tListening?'listening':''} ${state.tLoading?'loading':''}" onclick="toggleMic()" ${state.tLoading?'disabled':''}>
+          <span class="icon">${state.tLoading?'✨':state.tListening?'⏹️':'🎙️'}</span>
+          <span>${state.tLoading?'Übersetze...':state.tListening?'Aufnahme läuft':'Zum Sprechen tippen'}</span>
+        </button>
+      </div>
+      <div class="mic-hint">
+        ${state.tListening ? 'Sprich jetzt auf '+LANG_NAMES[state.tFrom]+'...' : 'Einmal tippen zum Starten — nochmal tippen wenn fertig.'}
+      </div>
+      ${state.tMicError ? `<div class="error-msg">⚠️ ${state.tMicError}</div>` : ''}
+    </div>
+  `;
+  
+  if (state.tSrc || state.tRes) {
+    html += `<div class="result-card">
+      <div>
+        <div class="row-label">
+          <span class="dot ${state.tListening?'live':''}"></span>
+          <span class="label">${state.tListening?'Höre zu...':'Du hast gesagt'}</span>
+          <span class="lang">${fromLang.label}</span>
+        </div>
+        <div class="source-text" style="direction:${state.tFrom==="fa"?"rtl":"ltr"};font-family:${state.tFrom==="fa"?"Tahoma,sans-serif":"inherit"}">${state.tSrc || '<span style="color:#bbb">...</span>'}</div>
+        ${state.tSrc && !state.tListening && !state.tLoading ? `
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button class="small-btn" onclick="speakLang('${escapeHtml(state.tSrc)}','${state.tFrom}',${state.tSpeed})">🔊 Anhören</button>
+            ${!state.tRes ? `<button class="small-btn primary" onclick="doTranslate()">Übersetzen →</button>` : ''}
+          </div>
+        ` : ''}
+      </div>
+    `;
+    
+    if (state.tRes && !state.tRes.error) {
+      html += `<div style="border-top:0.5px solid #eee;padding-top:12px;margin-top:12px">
+        <div class="row-label">
+          <span class="label" style="color:#1D9E75">✓ Übersetzung</span>
+          <span class="lang">${toLang.label}</span>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:8px">
+          <div class="translation-text" style="direction:${state.tTo==="fa"?"rtl":"ltr"};font-family:${state.tTo==="fa"?"Tahoma,sans-serif":"inherit"}">${escapeHtml(state.tRes.translation||"")}</div>
+          <button class="tts-btn" onclick="speakLang('${escapeHtml(state.tRes.translation||"")}','${state.tTo}',${state.tSpeed})">🔊</button>
+        </div>
+        ${state.tRes.pronunciation && (state.tTo==="de"||state.tTo==="en") ? `<div class="pronunciation">تلفظ: ${escapeHtml(state.tRes.pronunciation)}</div>` : ''}
+        ${state.tRes.note ? `<div class="note">💡 ${escapeHtml(state.tRes.note)}</div>` : ''}
+      </div>`;
+    }
+    if (state.tRes?.error) {
+      html += `<div class="error-msg">${escapeHtml(state.tRes.errorMsg||"Fehler bei der Übersetzung.")}</div>`;
+    }
+    html += `</div>`;
+  }
+  
+  html += `<div class="speed-bar">
+    <span style="font-size:12px;color:#666">Tempo</span>
+    <input type="range" min="0.7" max="1.3" step="0.05" value="${state.tSpeed}" oninput="setSpeed(this.value)" />
+    <span style="font-size:12px;font-weight:500;min-width:32px">${parseFloat(state.tSpeed).toFixed(2)}×</span>
+    <button onclick="resetSpeed()" style="background:transparent;border:none;color:#534AB7;cursor:pointer;font-size:11px">Reset</button>
+  </div>`;
+  
+  // Voice selector
+  const voicesAvailable = window.speechSynthesis?.getVoices() || [];
+  const targetVoices = voicesAvailable.filter(v => v.lang.startsWith(state.tTo));
+  if (targetVoices.length > 1) {
+    html += `<div style="background:#fff;border-radius:14px;padding:0.6rem 1rem;box-shadow:0 1px 4px rgba(0,0,0,0.04);display:flex;align-items:center;gap:10px;margin-bottom:0.75rem">
+      <span style="font-size:12px;color:#666">Stimme</span>
+      <select onchange="setVoice(this.value)" style="flex:1;font-size:12px;border:none;background:transparent;cursor:pointer">
+        ${targetVoices.map(v => `<option value="${v.voiceURI}" ${state.tVoice===v.voiceURI?'selected':''}>${v.name} (${v.lang})</option>`).join("")}
+      </select>
+      <button onclick="testVoice()" style="background:#EEEDFE;color:#534AB7;border:none;border-radius:20px;padding:3px 10px;font-size:11px;cursor:pointer">🔊 Test</button>
+    </div>`;
+  }
+  
+  if (state.tHistory.length > 0) {
+    html += `<div class="history"><h4>Verlauf</h4>`;
+    state.tHistory.forEach((h,i) => {
+      html += `<div class="history-item" onclick="loadHistory(${i})">
+        <span class="src">${escapeHtml(h.source)}</span>
+        <span class="tgt">→ ${escapeHtml(h.translation)}</span>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  
+  return html;
+}
+
+function escapeHtml(s) {
+  return String(s||"").replace(/&/g,"&amp;").replace(/'/g,"&#39;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function setLang(which, val) {
+  if (which==="from") state.tFrom = val;
+  else state.tTo = val;
+  state.tSrc = ""; state.tRes = null;
+  render();
+}
+
+function swapLang() {
+  [state.tFrom, state.tTo] = [state.tTo, state.tFrom];
+  state.tSrc = ""; state.tRes = null;
+  render();
+}
+
+function setSpeed(v) {
+  state.tSpeed = parseFloat(v);
+  const spans = document.querySelectorAll(".speed-bar span");
+  if (spans.length >= 2) spans[spans.length-2].textContent = state.tSpeed.toFixed(2) + "×";
+}
+
+function resetSpeed() {
+  state.tSpeed = 1.0;
+  render();
+}
+
+function setVoice(voiceURI) {
+  state.tVoice = voiceURI;
+}
+
+function testVoice() {
+  const sample = state.tTo === "de" ? "Hallo, wie geht es dir?" 
+              : state.tTo === "en" ? "Hello, how are you today?"
+              : "سلام، حالت چطوره؟";
+  speakLangWithVoice(sample, state.tTo, state.tSpeed);
+}
+
+function speakLangWithVoice(text, langCode, rate) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const lang = LANGS.find(l => l.code === langCode);
+  u.lang = lang ? lang.tts : "de-AT";
+  u.rate = rate ? Math.max(0.7, parseFloat(rate)) : 1.0;
+  u.pitch = 1.0; u.volume = 1.0;
+  const vs = window.speechSynthesis.getVoices();
+  let v;
+  if (state.tVoice) v = vs.find(x => x.voiceURI === state.tVoice);
+  if (!v) v = vs.find(x => x.lang === u.lang && x.localService);
+  if (!v) v = vs.find(x => x.lang === u.lang);
+  if (!v) v = vs.find(x => x.lang.startsWith(langCode));
+  if (v) u.voice = v;
+  window.speechSynthesis.speak(u);
+}
+
+function toggleMic() {
+  if (state.tListening) {
+    try { state.tRec?.stop(); } catch{}
+    state.tListening = false;
+    render();
+  } else {
+    startMic();
+  }
+}
+
+function startMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    state.tMicError = "Spracherkennung nicht unterstützt. Bitte Chrome verwenden.";
+    render();
+    return;
+  }
+  state.tMicError = ""; state.tRes = null; state.tSrc = "";
+  const fromLang = LANGS.find(l => l.code===state.tFrom);
+  const rec = new SR();
+  rec.lang = fromLang ? fromLang.speech : "de-AT";
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.onstart = () => { state.tListening = true; render(); };
+  rec.onend = () => { state.tListening = false; render(); };
+  rec.onerror = (e) => {
+    state.tListening = false;
+    if (e.error === "not-allowed") {
+      state.tMicError = "Mikrofon-Zugriff abgelehnt. Bitte erlaube den Zugriff in den Browser-Einstellungen.";
+    } else if (e.error !== "aborted") {
+      state.tMicError = "Mikrofon-Fehler: " + e.error;
+    }
+    render();
+  };
+  rec.onresult = (e) => {
+    let text = "";
+    for (let i=0;i<e.results.length;i++) text += e.results[i][0].transcript;
+    state.tSrc = text;
+    render();
+    if (e.results[e.results.length-1].isFinal) {
+      setTimeout(() => doTranslate(text), 200);
+    }
+  };
+  state.tRec = rec;
+  try {
+    rec.start();
+  } catch(err) {
+    state.tListening = false;
+    state.tMicError = "Konnte Mikrofon nicht starten: " + err.message;
+    render();
+  }
+}
+
+async function doTranslate(override) {
+  const text = (override || state.tSrc || "").trim();
+  if (!text) return;
+  state.tSrc = text;
+  state.tLoading = true; state.tRes = null;
+  render();
+  try {
+    const userMsg = `Uebersetze diesen Text von ${LANG_NAMES[state.tFrom]} nach ${LANG_NAMES[state.tTo]}.
+
+Text: "${text}"
+
+Wichtig: Liefere NUR die Uebersetzung in ${LANG_NAMES[state.tTo]} (nicht in ${LANG_NAMES[state.tFrom]}!).`;
+    const data = await callAPI(TRANSLATE_SYS, userMsg);
+    const obj = Array.isArray(data) ? data[0] : data;
+    state.tRes = obj;
+    state.tHistory.unshift({ source:text, translation:obj.translation, from:state.tFrom, to:state.tTo });
+    state.tHistory = state.tHistory.slice(0,5);
+    setTimeout(() => speakLangWithVoice(obj.translation, state.tTo, state.tSpeed), 300);
+  } catch(e) {
+    console.error(e);
+    state.tRes = { error:true, errorMsg: e.message };
+  }
+  state.tLoading = false;
+  render();
+}
+
+function loadHistory(i) {
+  const h = state.tHistory[i];
+  state.tFrom = h.from; state.tTo = h.to;
+  state.tSrc = h.source;
+  state.tRes = { translation: h.translation, note:"", pronunciation:"" };
+  render();
+}
+
+// ─── SEARCH ───────────────────────────────────────────────────
+function renderSearch() {
+  let html = `
+    <div style="display:flex;gap:6px;margin-bottom:1rem;background:#F5F5F7;border-radius:12px;padding:4px">
+      <button onclick="setSMode('word')" style="flex:1;padding:7px;border:none;border-radius:9px;background:${state.sMode==='word'?'#534AB7':'transparent'};color:${state.sMode==='word'?'#fff':'#666'};font-size:12px;cursor:pointer;font-weight:${state.sMode==='word'?500:400}">🔍 Wort suchen</button>
+      <button onclick="setSMode('situation')" style="flex:1;padding:7px;border:none;border-radius:9px;background:${state.sMode==='situation'?'#534AB7':'transparent'};color:${state.sMode==='situation'?'#fff':'#666'};font-size:12px;cursor:pointer;font-weight:${state.sMode==='situation'?500:400}">🎭 Situation</button>
+    </div>
+  `;
+  if (state.sMode === "situation") {
+    html += `<div class="quick-topics">${SITUATION_PROMPTS.map(p => `<button onclick="setSQ('${escapeHtml(p)}')">${p}</button>`).join("")}</div>`;
+  }
+  html += `
+    <div class="search-bar">
+      <input data-autofocus value="${escapeHtml(state.sQ)}" oninput="state.sQ=this.value" onkeydown="if(event.key==='Enter')doSearch()" placeholder="${state.sMode==='word'?'z.B. aufpassen, Gemütlichkeit...':'Situation beschreiben...'}" />
+      <button onclick="doSearch()" ${state.sLoading||!state.sQ.trim()?'disabled':''}>${state.sLoading?'...':'Suchen'}</button>
+    </div>
+  `;
+  if (state.sLoading) html += `<div class="empty"><div class="icon">🔍</div>KI sucht...</div>`;
+  if (state.sRes === "error") html += `<div class="error-msg" style="text-align:left;padding:0.75rem 1rem"><strong>⚠️ Fehler:</strong><br>${escapeHtml(state.sErrMsg||"Unbekannt")}<br><br><span style="font-size:11px;opacity:0.8">Öffne Browser-Konsole (F12) für Details.</span></div>`;
+  if (Array.isArray(state.sRes)) {
+    state.sRes.forEach((item, idx) => {
+      const isSaved = state.sSaved.includes(item.word);
+      const catId = idx===0 ? state.sSelCat : item.suggested_cat;
+      const ic = getCat(catId) || DEFAULT_CATS[0];
+      html += `
+        <div style="margin-bottom:1rem">
+          <div class="word-card" style="background:linear-gradient(135deg,${ic.light},#fff)">
+            <div class="word-header">
+              <span class="word-title">${escapeHtml(item.word)}</span>
+              <button class="speak-btn" style="background:${ic.color}22;color:${ic.color}" onclick="speakDE('${escapeHtml(item.word)}')">▶️</button>
+              <span class="level-badge" style="background:${ic.color}">${item.level}</span>
+              <span style="font-size:11px;color:#888">${escapeHtml(item.type)}</span>
+            </div>
+            ${item.pronunciation ? `<div style="font-size:11px;color:${ic.color};font-family:Tahoma,sans-serif;margin-bottom:6px">🔊 ${escapeHtml(item.pronunciation)}</div>` : ''}
+            <div class="meaning-de">🇩🇪 ${escapeHtml(item.meaning)}</div>
+            <div class="meaning-en">🇬🇧 ${escapeHtml(item.meaning_en)}</div>
+            <div class="meaning-fa">🇮🇷 ${escapeHtml(item.meaning_fa)}</div>
+            <div class="example">💬 „${escapeHtml(item.example)}"</div>
+          </div>
+      `;
+      if (!isSaved) {
+        html += `<div class="add-btn-wrap">
+          <div class="label">📦 Kategorie:</div>
+          <div class="chips">
+            ${state.cats.map(c => `<span class="chip ${catId===c.id?'active':''}" style="${catId===c.id?`background:${c.color}22;color:${c.color};border-color:${c.color}`:''}" onclick="${idx===0?`setSCat('${c.id}')`:''}">${c.label}</span>`).join("")}
+            <button class="chip" style="border:1.5px dashed #ccc" onclick="openNewCat()">+ Neu</button>
+          </div>
+          <div class="label">🏷️ Tags:</div>
+          <div class="chips">
+            ${DEFAULT_TAGS.map(t => {
+              const active = (idx===0 ? state.sSelTags : (item.suggested_tags||[])).includes(t);
+              return `<span class="chip ${active?'active':''}" onclick="${idx===0?`toggleSTag('${t}')`:''}">${t}</span>`;
+            }).join("")}
+          </div>
+          <button class="add-btn" onclick="saveSCard(${idx})">+ Zur Lernbox hinzufügen</button>
+        </div>`;
+      } else {
+        html += `<div class="saved-banner">✅ Gespeichert!</div>`;
+      }
+      html += `</div>`;
+    });
+  }
+  if (!state.sRes && !state.sLoading) html += `<div class="empty"><div class="icon">🔍</div>Gib ein Wort oder eine Situation ein</div>`;
+  return html;
+}
+
+function setSMode(m) { state.sMode=m; state.sRes=null; state.sQ=""; render(); }
+function setSQ(q) { state.sQ=q; render(); }
+function setSCat(id) { state.sSelCat=id; render(); }
+function toggleSTag(t) {
+  state.sSelTags = state.sSelTags.includes(t) ? state.sSelTags.filter(x=>x!==t) : [...state.sSelTags, t];
+  render();
+}
+async function doSearch() {
+  if (!state.sQ.trim()) return;
+  state.sLoading = true; state.sRes = null; state.sSaved=[]; state.sSelCat=null; state.sSelTags=[];
+  state.sErrMsg = "";
+  render();
+  try {
+    const sys = state.sMode==="word" ? SEARCH_SYS : SITUATION_SYS;
+    const data = await callAPI(sys, state.sQ.trim());
+    const arr = Array.isArray(data) ? data : [data];
+    state.sRes = arr;
+    state.sSelCat = arr[0]?.suggested_cat || "alltag";
+    state.sSelTags = arr[0]?.suggested_tags || [];
+  } catch(e) {
+    console.error("Search error:", e);
+    state.sRes = "error";
+    state.sErrMsg = e.message || "Unbekannter Fehler";
+  }
+  state.sLoading = false;
+  render();
+}
+function saveSCard(idx) {
+  const item = state.sRes[idx];
+  const catId = idx===0 ? state.sSelCat : item.suggested_cat;
+  const tags = idx===0 ? state.sSelTags : (item.suggested_tags||[]);
+  addCard(item, catId, tags);
+  state.sSaved.push(item.word);
+  render();
+}
+
+// ─── LIST ─────────────────────────────────────────────────────
+function renderList() {
+  const lCatObj = getCat(state.lCat) || DEFAULT_CATS[0];
+  let html = `
+    <div style="font-size:13px;color:#666;margin-bottom:8px">Gib ein Thema ein – die KI erstellt eine fertige Liste:</div>
+    <div class="search-bar">
+      <input data-autofocus value="${escapeHtml(state.lQ)}" oninput="state.lQ=this.value" onkeydown="if(event.key==='Enter')doList()" placeholder="z.B. Präsentation halten..." />
+      <button onclick="doList()" ${state.lLoading||!state.lQ.trim()?'disabled':''}>${state.lLoading?'...':'Erstellen'}</button>
+    </div>
+  `;
+  if (!state.lRes && !state.lLoading) {
+    html += `<div style="font-size:11px;color:#888;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em">Themenvorschläge</div>`;
+    html += `<div class="quick-topics">${LIST_QUICK.map(q => `<button onclick="doList('${escapeHtml(q)}')">${q}</button>`).join("")}</div>`;
+    html += `<div class="empty"><div class="icon">📋</div>Wähle ein Thema oder schreib ein eigenes</div>`;
+  }
+  if (state.lLoading) html += `<div class="empty"><div class="icon">✨</div>KI erstellt die Liste...</div>`;
+  if (state.lRes === "error") html += `<div class="error-msg">Fehler! Bitte nochmal versuchen.</div>`;
+  if (Array.isArray(state.lRes)) {
+    html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span style="font-size:13px;font-weight:500">${state.lRes.length} Ausdrücke</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        <select onchange="state.lCat=this.value;render()" style="font-size:12px;padding:3px 6px">
+          ${state.cats.map(c => `<option value="${c.id}" ${state.lCat===c.id?'selected':''}>${c.label}</option>`).join("")}
+        </select>
+        ${state.lSaved.length < state.lRes.length 
+          ? `<button onclick="saveAllList()" style="font-size:12px;padding:5px 12px;background:#534AB7;color:#fff;border:none;border-radius:20px;cursor:pointer;font-weight:500">+ Alle speichern</button>`
+          : `<span style="font-size:12px;color:#1D9E75;font-weight:500">✅ Alle gespeichert</span>`
+        }
+      </div>
+    </div>`;
+    state.lRes.forEach((item, i) => {
+      const isSaved = state.lSaved.includes(item.word);
+      html += `<div style="background:${lCatObj.light};border-radius:14px;padding:0.85rem 1rem;margin-bottom:8px;border:1.5px solid ${isSaved?lCatObj.color:'transparent'}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div style="flex:1">
+            <div class="word-header">
+              <span style="font-weight:500;font-size:15px">${escapeHtml(item.word)}</span>
+              <button class="speak-btn" style="background:${lCatObj.color}22;color:${lCatObj.color};width:26px;height:26px" onclick="speakDE('${escapeHtml(item.word)}')">▶️</button>
+              <span class="level-badge" style="background:${lCatObj.color}">${item.level}</span>
+            </div>
+            ${item.pronunciation ? `<div style="font-size:11px;color:${lCatObj.color};font-family:Tahoma,sans-serif;margin-bottom:3px">🔊 ${escapeHtml(item.pronunciation)}</div>` : ''}
+            <div style="font-size:12px;color:#444;margin-bottom:2px">🇩🇪 ${escapeHtml(item.meaning)}</div>
+            <div style="font-size:12px;color:#555;margin-bottom:2px">🇬🇧 ${escapeHtml(item.meaning_en)}</div>
+            <div style="font-size:12px;color:#555;direction:rtl;text-align:right;font-family:Tahoma,sans-serif;margin-bottom:4px">🇮🇷 ${escapeHtml(item.meaning_fa)}</div>
+            <div style="font-size:11px;color:#888;font-style:italic">„${escapeHtml(item.example)}"</div>
+          </div>
+          <button onclick="${isSaved?'':`saveListItem(${i})`}" style="margin-left:8px;flex-shrink:0;width:32px;height:32px;border-radius:50%;border:none;background:${isSaved?'#E1F5EE':lCatObj.color+'22'};color:${isSaved?'#1D9E75':lCatObj.color};font-size:16px;cursor:${isSaved?'default':'pointer'}">${isSaved?'✅':'+'}</button>
+        </div>
+      </div>`;
+    });
+  }
+  return html;
+}
+
+async function doList(topic) {
+  const q = topic || state.lQ.trim();
+  if (!q) return;
+  state.lQ = q;
+  state.lLoading = true; state.lRes = null; state.lSaved=[];
+  render();
+  try {
+    const arr = await callListAPI(LIST_SYS, "Thema: " + q);
+    if (!arr || arr.length===0) throw new Error("Empty");
+    state.lRes = arr;
+    if (arr[0]?.suggested_cat) state.lCat = arr[0].suggested_cat;
+  } catch(e) { console.error(e); state.lRes = "error"; }
+  state.lLoading = false;
+  render();
+}
+
+function saveListItem(i) {
+  const item = state.lRes[i];
+  addCard(item, state.lCat, item.suggested_tags||[]);
+  state.lSaved.push(item.word);
+  render();
+}
+
+function saveAllList() {
+  state.lRes.filter(item => !state.lSaved.includes(item.word)).forEach(item => addCard(item, state.lCat, item.suggested_tags||[]));
+  state.lSaved = state.lRes.map(i=>i.word);
+  render();
+}
+
+// ─── FOCUS ────────────────────────────────────────────────────
+function renderFocus() {
+  const focusCards = state.cards.filter(c => c.nextReview <= Date.now()+60000).slice(0,3);
+  let html = `
+    <div class="focus-hero">
+      <div class="icon">🎯</div>
+      <h2>Focus Mode</h2>
+      <div class="sub">Nur 3 Karten heute — ruhig, ohne Stress</div>
+      <div class="focus-stats">
+        <div class="stat"><div class="v">${state.streak}</div><div class="l">🔥 Streak</div></div>
+        <div class="stat"><div class="v">${state.cards.length}</div><div class="l">📝 Karten</div></div>
+        <div class="stat"><div class="v">${dueCount()}</div><div class="l">🔄 Offen</div></div>
+      </div>
+    </div>
+  `;
+  if (focusCards.length > 0) {
+    html += `<div style="font-size:11px;font-weight:500;color:#666;margin-bottom:8px;text-transform:uppercase">Heute wiederholen</div>`;
+    html += `<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:1rem">`;
+    focusCards.forEach(c => {
+      const cat = getCat(c.catId) || {color:"#534AB7", light:"#EEEDFE"};
+      html += renderCardItem(c, cat);
+    });
+    html += `</div>`;
+    html += `<button onclick="alert('Wiederholung kommt später!')" style="width:100%;padding:0.85rem;background:#534AB7;color:#fff;border:none;border-radius:14px;font-weight:500;font-size:15px;cursor:pointer">▶️ Wiederholung starten</button>`;
+  } else if (state.cards.length === 0) {
+    html += `<div class="empty"><div class="icon">📚</div>Noch keine Karten!<br><br><button onclick="switchTab('search')" style="padding:0.65rem 1.5rem;background:#534AB7;color:#fff;border:none;border-radius:12px;font-weight:500;cursor:pointer">🔍 Wort suchen</button></div>`;
+  } else {
+    html += `<div class="empty"><div class="icon">🎉</div><strong style="color:#1D9E75">Super! Alle Karten wiederholt.</strong><br><br>Morgen kommen sie wieder.</div>`;
+  }
+  return html;
+}
+
+function renderCardItem(c, cat) {
+  return `<div class="lernbox-item" style="background:${cat.light}">
+    <div class="word-header">
+      <span style="font-weight:500;font-size:14px">${escapeHtml(c.word)}</span>
+      <button class="speak-btn" style="background:${cat.color}22;color:${cat.color};width:26px;height:26px" onclick="speakDE('${escapeHtml(c.word)}')">▶️</button>
+      <span class="level-badge" style="background:${cat.color}">${c.level}</span>
+    </div>
+    ${c.pronunciation ? `<div style="font-size:11px;color:${cat.color};font-family:Tahoma,sans-serif;margin-bottom:4px">🔊 ${escapeHtml(c.pronunciation)}</div>` : ''}
+    <div style="font-size:12px;color:#555;margin-bottom:2px">🇩🇪 ${escapeHtml(c.meaning)}</div>
+    ${c.meaning_en?`<div style="font-size:12px;color:#555">🇬🇧 ${escapeHtml(c.meaning_en)}</div>`:''}
+    ${c.meaning_fa?`<div style="font-size:12px;color:#555;direction:rtl;text-align:right;font-family:Tahoma,sans-serif">🇮🇷 ${escapeHtml(c.meaning_fa)}</div>`:''}
+  </div>`;
+}
+
+// ─── BOX ──────────────────────────────────────────────────────
+function renderBox() {
+  let html = `<div class="chips" style="margin-bottom:8px">
+    <span class="chip ${state.filterCat==='all'?'active':''}" onclick="state.filterCat='all';render()">Alle (${state.cards.length})</span>
+    ${state.cats.map(c => {
+      const n = state.cards.filter(x=>x.catId===c.id).length;
+      return n>0 ? `<span class="chip ${state.filterCat===c.id?'active':''}" style="${state.filterCat===c.id?`background:${c.color}22;color:${c.color};border-color:${c.color}`:''}" onclick="state.filterCat='${c.id}';render()">${c.label} (${n})</span>` : '';
+    }).join("")}
+    <button class="chip" style="border:1.5px dashed #ccc" onclick="openNewCat()">+ Kategorie</button>
+  </div>`;
+  
+  const filtered = state.cards.filter(c => state.filterCat==="all"||c.catId===state.filterCat);
+  if (filtered.length === 0) {
+    html += `<div class="empty">Keine Karten gefunden.</div>`;
+  } else {
+    html += `<div style="display:flex;flex-direction:column;gap:8px">`;
+    filtered.forEach(c => {
+      const cat = getCat(c.catId) || {color:"#534AB7", light:"#EEEDFE"};
+      html += `<div style="position:relative">${renderCardItem(c, cat)}
+        <div class="meta" style="position:absolute;top:8px;right:8px;display:flex;gap:6px;align-items:center">
+          <span style="font-size:10px;color:#aaa">📦${c.box}/5</span>
+          <button onclick="deleteCard('${c.id}')" style="background:none;border:none;color:#ccc;cursor:pointer;font-size:14px">✕</button>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  return html;
+}
+
+function deleteCard(id) {
+  state.cards = state.cards.filter(c => c.id !== id);
+  saveCards();
+  render();
+}
+
+// ─── PROGRESS ─────────────────────────────────────────────────
+function renderProgress() {
+  const boxDist = [1,2,3,4,5].map(b => state.cards.filter(c=>c.box===b).length);
+  const catStats = state.cats.map(c => ({...c, count: state.cards.filter(x=>x.catId===c.id).length})).filter(x=>x.count>0);
+  let html = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1.25rem">
+    <div style="background:#F5F5F7;border-radius:12px;padding:0.75rem;text-align:center"><div style="font-size:20px">🔥</div><div style="font-size:22px;font-weight:500">${state.streak}</div><div style="font-size:11px;color:#888">Streak</div></div>
+    <div style="background:#F5F5F7;border-radius:12px;padding:0.75rem;text-align:center"><div style="font-size:20px">📝</div><div style="font-size:22px;font-weight:500">${state.cards.length}</div><div style="font-size:11px;color:#888">Karten</div></div>
+    <div style="background:#F5F5F7;border-radius:12px;padding:0.75rem;text-align:center"><div style="font-size:20px">🔄</div><div style="font-size:22px;font-weight:500">${dueCount()}</div><div style="font-size:11px;color:#888">Offen</div></div>
+  </div>`;
+  html += `<div style="font-size:11px;font-weight:500;color:#666;margin-bottom:8px;text-transform:uppercase">Boxen</div>`;
+  html += `<div style="display:flex;gap:6px;margin-bottom:1.25rem;align-items:flex-end">`;
+  [1,2,3,4,5].forEach(b => {
+    const h = Math.max(8, (boxDist[b-1]/(state.cards.length||1))*80);
+    html += `<div style="flex:1;text-align:center"><div style="height:${h}px;background:hsl(${b*30},70%,55%);border-radius:6px;margin-bottom:4px"></div><div style="font-size:10px;color:#888">📦${b}</div><div style="font-size:12px;font-weight:500">${boxDist[b-1]}</div></div>`;
+  });
+  html += `</div>`;
+  html += `<div style="font-size:11px;font-weight:500;color:#666;margin-bottom:8px;text-transform:uppercase">Kategorien</div>`;
+  if (catStats.length === 0) html += `<div class="empty">Noch keine Karten</div>`;
+  else catStats.forEach(c => {
+    html += `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <div style="font-size:13px;flex:1">${c.label}</div>
+      <div style="flex:2;background:#F5F5F7;border-radius:20px;height:8px;overflow:hidden">
+        <div style="width:${(c.count/state.cards.length)*100}%;height:100%;background:${c.color}"></div>
+      </div>
+      <div style="font-size:12px;color:#888;min-width:20px">${c.count}</div>
+    </div>`;
+  });
+  return html;
+}
+
+// ─── CATEGORIES ───────────────────────────────────────────────
+function openNewCat() {
+  const name = prompt("Name der neuen Kategorie:");
+  if (!name || !name.trim()) return;
+  const icons = ["📚","🌟","🎯","🗺️","🧩","💡","🎨","🔑"];
+  const color = CAT_COLORS[Math.floor(Math.random()*CAT_COLORS.length)];
+  const nc = { id:uid(), label:`${icons[Math.floor(Math.random()*8)]} ${name.trim()}`, color, light:color+"22" };
+  state.cats.push(nc);
+  saveCats();
+  render();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────
+load();
+render();
+
+// Pre-load voices
+if (window.speechSynthesis) {
+  window.speechSynthesis.onvoiceschanged = () => {};
+  window.speechSynthesis.getVoices();
+}
+</script>
+</body>
+</html>
